@@ -7,10 +7,15 @@ import {
   StyleSheet,
   ActivityIndicator,
   Alert,
+  SafeAreaView,
 } from 'react-native';
-// CORRECCIÓN: Ruta relativa en lugar de ruta absoluta de tu disco duro
-import { supabase } from './utils/supabase'; 
-import type { Session } from '@supabase/supabase-js';
+import { StatusBar } from 'expo-status-bar';
+import { supabase } from './utils/supabase';
+import type { Session, AuthChangeEvent } from '@supabase/supabase-js';
+
+// Importamos tu pantalla premium y el sistema de diseño
+import HomeScreen from './screens/HomeScreen';
+import { theme } from './theme';
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -26,15 +31,16 @@ export default function App() {
       setCheckingSession(false);
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-    });
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_event: AuthChangeEvent, session: Session | null) => {
+        setSession(session);
+      }
+    );
 
     return () => listener.subscription.unsubscribe();
   }, []);
 
   const manejarSubmit = async () => {
-    // CORRECCIÓN: Evitar espacios accidentales generados por el teclado del móvil
     const emailLimpio = email.trim();
 
     if (!emailLimpio || !password) {
@@ -57,7 +63,7 @@ export default function App() {
     if (modoRegistro) {
       Alert.alert('Cuenta creada', 'Revisa tu correo para confirmar la cuenta (si aplica), luego inicia sesión.');
       setModoRegistro(false);
-      setPassword(''); // CORRECCIÓN: Limpiar la contraseña por seguridad y mejor UX
+      setPassword('');
     }
   };
 
@@ -65,86 +71,155 @@ export default function App() {
     await supabase.auth.signOut();
   };
 
+  // 1. ESTADO: CARGANDO
   if (checkingSession) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color="#0F6E56" />
+      <View style={[styles.center, { backgroundColor: theme.colors.fondo }]}>
+        <ActivityIndicator size="large" color={theme.colors.acento} />
       </View>
     );
   }
 
+  // 2. ESTADO: AUTENTICADO (Muestra tu diseño premium)
   if (session) {
     return (
-      <View style={styles.center}>
-        <Text style={styles.titulo}>¡Sesión iniciada!</Text>
-        <Text style={styles.subtitulo}>{session.user.email}</Text>
-        <TouchableOpacity style={styles.boton} onPress={cerrarSesion}>
-          <Text style={styles.botonTexto}>Cerrar sesión</Text>
-        </TouchableOpacity>
-      </View>
+      <SafeAreaView style={styles.contenedorPrincipal}>
+        <StatusBar style="light" />
+        
+        {/* Botón temporal sutil para no perder la función de cerrar sesión */}
+        <View style={styles.headerOculto}>
+          <TouchableOpacity onPress={cerrarSesion}>
+            <Text style={styles.textoCerrar}>Cerrar sesión ({session.user.email})</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* ¡Aquí entra tu obra de arte! */}
+        <HomeScreen />
+      </SafeAreaView>
     );
   }
 
+  // 3. ESTADO: NO AUTENTICADO (Login con diseño oscuro premium)
   return (
-    <View style={styles.contenedor}>
-      <Text style={styles.titulo}>{modoRegistro ? 'Crear cuenta' : 'Bienvenido de vuelta'}</Text>
-      <Text style={styles.subtitulo}>
-        {modoRegistro ? 'Regístrate para empezar' : 'Inicia sesión para continuar tu progreso'}
-      </Text>
+    <SafeAreaView style={styles.contenedorPrincipal}>
+      <StatusBar style="light" />
+      <View style={styles.authContainer}>
+        
+        <View style={styles.headerAuth}>
+          <Text style={styles.titulo}>{modoRegistro ? 'Crear cuenta' : 'Bienvenido de vuelta'}</Text>
+          <Text style={styles.subtitulo}>
+            {modoRegistro ? 'Regístrate para empezar a progresar' : 'Inicia sesión para continuar tu entrenamiento'}
+          </Text>
+        </View>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Correo electrónico"
-        autoCapitalize="none"
-        keyboardType="email-address"
-        value={email}
-        onChangeText={setEmail}
-      />
-      <TextInput
-        style={styles.input}
-        placeholder="Contraseña"
-        secureTextEntry
-        value={password}
-        onChangeText={setPassword}
-      />
+        <View style={styles.formulario}>
+          <TextInput
+            style={styles.input}
+            placeholder="Correo electrónico"
+            placeholderTextColor={theme.colors.textoMuted}
+            autoCapitalize="none"
+            keyboardType="email-address"
+            value={email}
+            onChangeText={setEmail}
+          />
+          <TextInput
+            style={styles.input}
+            placeholder="Contraseña"
+            placeholderTextColor={theme.colors.textoMuted}
+            secureTextEntry
+            value={password}
+            onChangeText={setPassword}
+          />
 
-      <TouchableOpacity style={styles.boton} onPress={manejarSubmit} disabled={cargando}>
-        {cargando ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text style={styles.botonTexto}>{modoRegistro ? 'Registrarme' : 'Iniciar sesión'}</Text>
-        )}
-      </TouchableOpacity>
+          <TouchableOpacity style={styles.boton} onPress={manejarSubmit} disabled={cargando}>
+            {cargando ? (
+              <ActivityIndicator color="#000" />
+            ) : (
+              <Text style={styles.botonTexto}>{modoRegistro ? 'Registrarme' : 'Iniciar sesión'}</Text>
+            )}
+          </TouchableOpacity>
+        </View>
 
-      <TouchableOpacity onPress={() => setModoRegistro(!modoRegistro)}>
-        <Text style={styles.enlace}>
-          {modoRegistro ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate'}
-        </Text>
-      </TouchableOpacity>
-    </View>
+        <TouchableOpacity style={styles.enlaceContainer} onPress={() => setModoRegistro(!modoRegistro)}>
+          <Text style={styles.enlace}>
+            {modoRegistro ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate'}
+          </Text>
+        </TouchableOpacity>
+        
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  contenedor: { flex: 1, justifyContent: 'center', padding: 24, backgroundColor: '#fff' },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#fff' },
-  titulo: { fontSize: 22, fontWeight: '600', marginBottom: 4, textAlign: 'center' },
-  subtitulo: { fontSize: 14, color: '#666', marginBottom: 24, textAlign: 'center' },
+  contenedorPrincipal: { 
+    flex: 1, 
+    backgroundColor: theme.colors.fondo 
+  },
+  center: { 
+    flex: 1, 
+    justifyContent: 'center', 
+    alignItems: 'center' 
+  },
+  authContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: 24,
+  },
+  headerAuth: {
+    marginBottom: 40,
+  },
+  titulo: { 
+    fontSize: 28, 
+    fontWeight: '700', 
+    color: theme.colors.texto,
+    marginBottom: 8,
+  },
+  subtitulo: { 
+    fontSize: 15, 
+    color: theme.colors.textoSecundario,
+  },
+  formulario: {
+    gap: 16,
+  },
   input: {
+    backgroundColor: 'rgba(255, 255, 255, 0.05)', // Efecto cristal oscuro
     borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 10,
-    padding: 14,
-    marginBottom: 12,
-    fontSize: 15,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderRadius: theme.radios.tarjeta, // <--- CAMBIO AQUÍ    padding: 16,
+    fontSize: 16,
+    color: theme.colors.texto,
   },
   boton: {
-    backgroundColor: '#0F6E56',
-    borderRadius: 10,
-    padding: 14,
+    backgroundColor: theme.colors.acento,
+    borderRadius: theme.radios.tarjeta, // <--- CAMBIO AQUÍ    padding: 16,
     alignItems: 'center',
     marginTop: 8,
   },
-  botonTexto: { color: '#fff', fontWeight: '600', fontSize: 15 },
-  enlace: { color: '#0F6E56', textAlign: 'center', marginTop: 16, fontSize: 13 },
+  botonTexto: { 
+    color: '#000', // Texto negro sobre el acento verde da un toque muy premium
+    fontWeight: '700', 
+    fontSize: 16 
+  },
+  enlaceContainer: {
+    marginTop: 32,
+    alignItems: 'center',
+  },
+  enlace: { 
+    color: theme.colors.acento, 
+    fontSize: 14,
+    fontWeight: '500'
+  },
+  // Estilos temporales para cerrar sesión desde el Home
+  headerOculto: {
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    alignItems: 'flex-end',
+    zIndex: 10, // Para asegurar que se pueda clickear por encima del Home
+  },
+  textoCerrar: {
+    color: theme.colors.textoMuted,
+    fontSize: 12,
+    textDecorationLine: 'underline',
+  }
 });

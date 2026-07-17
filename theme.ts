@@ -1,0 +1,32 @@
+export const theme = {
+  colors: {
+    fondo: '#0A0F0D',
+    tarjeta: 'rgba(255,255,255,0.045)',
+    tarjetaFuerte: 'rgba(255,255,255,0.06)',
+    tarjetaBorde: 'rgba(255,255,255,0.08)',
+    texto: '#F5F7F6',
+    textoSecundario: '#9CA3AF',
+    textoMuted: '#6B7280',
+    acento: '#3ED598',
+    acentoOscuro: '#1B8F63',
+    acentoSuave: 'rgba(62,213,152,0.15)',
+    acentoBorde: 'rgba(62,213,152,0.35)',
+    oro: '#E0BE63',
+    oroSuave: 'rgba(224,190,99,0.18)',
+    oroBorde: 'rgba(224,190,99,0.4)',
+    dotInactivo: 'rgba(255,255,255,0.15)',
+  },
+  radios: {
+    tarjeta: 20,
+    tarjetaGrande: 32,
+    pill: 999,
+    boton: 16,
+  },
+  espaciado: {
+    xs: 4,
+    sm: 8,
+    md: 16,
+    lg: 24,
+    xl: 32,
+  },
+};
